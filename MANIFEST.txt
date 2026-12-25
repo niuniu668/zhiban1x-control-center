@@ -1,0 +1,64 @@
+# zhiban1x-control-center manifest
+# Generated 2026-12-25; all tracked deliverables (MANIFEST.txt/SHA256SUMS.txt excluded)
+name | bytes | md5 | sha256 | CrLf | cr | bom | origin
+.gitattributes | 292 | 536c8ac768641f0a34d8b6d17b57bcc5 | 7a4e861a59f6c02bf20ed4a3ef4a596e0c2afc73393de14296e2299a50186fe4 | 0 | 0 | 0 | .gitattributes
+.gitignore | 173 | 2fe9ba27fcbebe79fa43b322f4038a31 | c16cbf75e3b14168ac0a8d2caf529b92d4978a3eebe23985dffb889ffdac4f8b | 0 | 0 | 0 | .gitignore
+CHANGELOG.md | 3066 | 8d82233348d77bf9839a6a098a327082 | e6ef88493aadd830fcf5074c72f834c76d11c2d2561c5bc0b1cbdf76e76fa98d | 0 | 0 | 0 | CHANGELOG.md
+LICENSE | 1084 | fe6909604d6a237e92456accd966fc24 | 5bbed443c626df3d2272d29058f785c2ea6de99a37816023db931227dc5d6c6e | 0 | 0 | 0 | LICENSE
+NOTICE.md | 2599 | 43cc2aceb7b81878668b2ed81f28ea07 | c3720c93a48adb1fe7350e3c530a82e9d8a3c72bd5a9a625f42ab25468513ce5 | 0 | 0 | 0 | NOTICE.md
+README.md | 9671 | 83ab26c9eb2b2f797f068552ac022b46 | f1590b195aa4f2a74c1adb043a4afe0ae550b120fa8a8d2d9580609c1dd88e6f | 0 | 0 | 0 | README.md
+RELEASE_NOTES.md | 5383 | 80011840ae2d91c985779aa22d5a2953 | dc992514dab5407dcf3e3305d1e5c8a129ec2c6affcc6b502e8ce4b8e53c16ac | 0 | 0 | 0 | RELEASE_NOTES.md
+docs/ARCHITECTURE_AND_SAFETY.md | 5283 | 4edd444e4d585405f5928ccfc205ea94 | db766f49811e29463ad0c96ff3a66703b54eb203145a28a4537a9619882ce54d | 0 | 0 | 0 | docs/ARCHITECTURE_AND_SAFETY.md
+docs/AUDIO_QUALITY_FIX.md | 3475 | 11138ed2a83d67a637d4371067bc39d1 | e7a1d4c24c99e61fdf0a4eeb19cfb7d0c391027c40c884960ecb181aff248e5f | 0 | 0 | 0 | docs/AUDIO_QUALITY_FIX.md
+docs/DEPLOY_AND_ROLLBACK.md | 7262 | bdc299c1063c9d0910719be3b94dbfa6 | 2aae307b7b140ec58360fb1d63b247b5a0f24f2fb0190567317cc1e650fb50a5 | 0 | 0 | 0 | docs/DEPLOY_AND_ROLLBACK.md
+docs/VIRTUAL_MIC_SETUP.md | 6186 | f8cab3ac8f322ed71217ee1b980930fa | c1209853dbd6143a7914cf9ee2498d55478a51f42489a180f1381a4c28feccb2 | 0 | 0 | 1 | docs/VIRTUAL_MIC_SETUP.md
+firmware/mic-tee/BUILD_AND_TEST.md | 10232 | 2bb6480f330c360f19d0c6f552c1632f | 222ef38bd004763a5aac6072e81181fa12b40b8b9d9f8f1bcfc29547a0a75356 | 0 | 0 | 0 | firmware/mic-tee/BUILD_AND_TEST.md
+firmware/mic-tee/files/include/mic_tee.h | 773 | 4bc024e846634eab8720859953cfb5ac | bdd735c4a4370baa03e8aa3db54e22a038e65e7ba6bed418c2a3780e8a2ffea9 | 0 | 0 | 0 | firmware/mic-tee/files/include/mic_tee.h
+firmware/mic-tee/files/src/mic_tee.c | 12048 | 1901f01d7866ae84474c441191dcdb41 | ba1bb47f387007f77eeedcc9918ef3fa2f24bce5b2880c1845086ccd6b708b26 | 0 | 0 | 0 | firmware/mic-tee/files/src/mic_tee.c
+firmware/mic-tee/sair.patched | 981760 | c44666a4938258555e31cda94ab9cf26 | f4903ad12a53e57503cab91a4c3fa03f3980250d42f0958d2396b312e1c507bd | 39 | 3105 | 0 | built from upstream v4.2.6 + sair_v426_mic_tee.patch (device /var/upgrade/sair.patched)
+firmware/mic-tee/sair.v426.golden | 977640 | 3b0304f426c52eaace2b83277c1b2465 | 483b393967d705bdb3c7ba0e37d55618281f0ce484c6e619f6883f9a0a5ceed6 | 39 | 3234 | 0 | tojoevan/xiaozhi-zhiban-1x v4.2.6 prebuilt, same as zhiban1x-xiaozhi-base:sair
+firmware/mic-tee/sair.wrapper.sh | 1381 | a41cfa095e75ced254c5c2b9d2c52ba1 | a9030f6e5388fa8e325f976ac5829017a80e8c6edcdc656b6dd80e77c05effce | 0 | 0 | 0 | device /var/upgrade/sair wrapper (LF, no BOM)
+firmware/mic-tee/sair_v426_mic_tee.patch | 2931 | da28d76bfee1817726456a1557111c8c | fa9394c4ac7dd37397b2561430850f954feeff56fcffff620e262fee77ec69c4 | 0 | 0 | 0 | firmware/mic-tee/sair_v426_mic_tee.patch
+firmware/mic-tee/tests/run_pc_bridge_selftest.py | 7076 | fafb00d5088f8587f9f55112ae84157a | dc6dc70d90faeb3efef651b8055d52607420c1e7d29e2bce5e5e460260ec1501 | 0 | 0 | 0 | firmware/mic-tee/tests/run_pc_bridge_selftest.py
+firmware/mic-tee/tests/test_mic_tee_host.c | 13994 | 1d8b5a0ebe650cc54ca9ebee83ff7a05 | 7e4ac3f0c86c94dfa5d425791ea4972474d667e6a42ae9f38038022c99a1cc0f | 0 | 0 | 0 | firmware/mic-tee/tests/test_mic_tee_host.c
+robot-mic/host-prototype/README.md | 10961 | ab8b7b0d38af1cad2cc2691f473e0d0d | a1ab8a722ee93f7df6d39abff1d82a528f38f7525c48d56aa11d846ebda9a2e1 | 0 | 0 | 1 | robot-mic/host-prototype/README.md
+robot-mic/host-prototype/build.cmd | 1216 | 4e0f6ac5753fbf2a358396a2f12f190b | 4ba1f18525f6f04f185a7fd4eb2232ebd56e41bbb4d2e1a71e89ff2494c9f6cb | 40 | 40 | 0 | robot-mic/host-prototype/build.cmd
+robot-mic/host-prototype/mic_stream.c | 6815 | 95b12130e18492aeda14b6e47e242521 | 63365ce5721578f6b47e0dd84647e311bcc14fe6b4bdb5d1abed3e2ceddc8efb | 0 | 0 | 0 | robot-mic/host-prototype/mic_stream.c
+robot-mic/host-prototype/mic_stream.h | 2346 | 56986c4ad2a555574d7d0ac47f740007 | 729bded8be28655abf3619a4b692513f14fdc531f9cfe9137e67196b68002944 | 0 | 0 | 0 | robot-mic/host-prototype/mic_stream.h
+robot-mic/host-prototype/sine_gen.c | 862 | 96c772d9ed6a6c894c24fbf3eb58c8fa | e80907e1574b4d6151b3ff51e918479d59bcb50b03727395d48f45aa1ee28471 | 0 | 0 | 0 | robot-mic/host-prototype/sine_gen.c
+robot-mic/host-prototype/sine_gen.h | 678 | ff973e9793e3ee49e7183923de989f5e | f66983c31af2515915a414e1ccb98a9db7b952a833f837757eb10e421957bd5b | 0 | 0 | 0 | robot-mic/host-prototype/sine_gen.h
+robot-mic/host-prototype/spsc_ring.c | 3943 | bfdcb22ce17182543db7d7628885fdd3 | dd32060c29119d7ad3f791fdf0eb956aab32c52bde3ad7baa6dc4cdc8ecfa6c2 | 0 | 0 | 0 | robot-mic/host-prototype/spsc_ring.c
+robot-mic/host-prototype/spsc_ring.h | 3084 | 72662e6657542a5d5cb5d03806291ffa | 4c35da0a28f179f882e2c2e217a0151dae89ce35dd413361545df28efaab0f72 | 0 | 0 | 0 | robot-mic/host-prototype/spsc_ring.h
+robot-mic/host-prototype/test.cmd | 227 | d6ebe7663b2f0f21546dc8811a5da5ba | 1644dd3a891ff19af74f312f19fc26105c176287fe9a24adcfebaed4fb039344 | 10 | 10 | 0 | robot-mic/host-prototype/test.cmd
+robot-mic/host-prototype/test_mic_host.c | 15155 | d46d4f36e464e0a85440f17f5a967965 | c65155c59195866f86523d6cc5415b04e3d3453668bd662d6c6eaf82661fa471 | 0 | 0 | 0 | robot-mic/host-prototype/test_mic_host.c
+robot-mic/host-prototype/zmic_proto.c | 1995 | 718bf612b7f619b42b4f902a62a32879 | 386a8147ccb51e18d246f7121a657f9ae8b21fd72f6e78e691103de7bc289ff6 | 0 | 0 | 0 | robot-mic/host-prototype/zmic_proto.c
+robot-mic/host-prototype/zmic_proto.h | 1701 | 873c30d6cb65a9f7ab63456173bd4a5b | 0e7acdc8b02b4d9e4473bbebeb54be6002c7c82809e01a11be632d4447bd5832 | 0 | 0 | 0 | robot-mic/host-prototype/zmic_proto.h
+robot-mic/pc_mic_bridge.py | 34502 | 6f9bd26c2d332fed61553a6c212ef4be | 82138d7a3819f25fb96523ede6553eb39c7857bb7b5399cd3b972f7933283ce8 | 0 | 0 | 1 | robot-mic/pc_mic_bridge.py
+robot-mic/safe_robot.ps1 | 4217 | dd0848085b16c3abb3c95f72dfae7dec | ce0766071752298b3ae325c46ffae62cea1c526352cb367ff6067b48303faedc | 107 | 107 | 0 | robot-mic/safe_robot.ps1
+robot-mic/start_robot_mic.cmd | 1010 | 9cdbf8f87623d0b18699c013127d86f1 | 846250893945f8b37cc9095212a472b8cfb734f8bb509390f30e153dcd48c795 | 27 | 27 | 0 | robot-mic/start_robot_mic.cmd
+zhiban-center/README.md | 8169 | a60b6551c7916c30ce2968892e377384 | 5eb41780fd7fad3dced864eb3601fbbac95edb80ff027c2f809db92a4f4d853d | 0 | 0 | 0 | zhiban-center/README.md
+zhiban-center/assets/make_icon.py | 1533 | 9f6e24297658a7127728d540ae0378ab | 4b77554025111f17fbe81c531c29e71f1b159031ed3e31634ee53ee89256af04 | 0 | 0 | 0 | zhiban-center/assets/make_icon.py
+zhiban-center/assets/zhiban.ico | 17097 | 205191195babccbbe2c7f519ebc56980 | ada2f406067d92426a9a868287010991aaf82de7defaead44f9d38347d1b3316 | 6 | 83 | 0 | zhiban-center/assets/zhiban.ico
+zhiban-center/core/__init__.py | 51 | 3d23422dfab664b8c6e907e075694c4b | efa8b255edbcb206b898dd176acee6988b524d4d2a682d5caa1d7d91dd845173 | 0 | 0 | 0 | zhiban-center/core/__init__.py
+zhiban-center/core/audio_player.py | 3964 | a49cdffb6288498767ef1bfd5a4a1be6 | 2386909dc6635945042e7afa3319fa8822503631827e1e97d8096725001165c6 | 0 | 0 | 0 | zhiban-center/core/audio_player.py
+zhiban-center/core/config.py | 4927 | cb6a356e57570113d42b2c11496e5e93 | 5f191315f7c6770751e7dccaa50f2068d343aba6e603e1d48901700c27f2029a | 0 | 0 | 0 | zhiban-center/core/config.py
+zhiban-center/core/local_services.py | 9505 | d095381f6dca9bba5591281e24f878b8 | 9ebfa27fab4e6ce54496faf2a1902806e90ed24e37243561d6a8f53d9844aa42 | 0 | 0 | 0 | zhiban-center/core/local_services.py
+zhiban-center/core/mic_manager.py | 15470 | cab31c47da8b36a91c94bfd5ed284e89 | 1b973f7821b1916edcb5b9a512a35203f3203df8d53c53b4bb61db7830213f96 | 0 | 0 | 0 | zhiban-center/core/mic_manager.py
+zhiban-center/core/xwebd_client.py | 12600 | 1479d742ced26b6e33d0a6c9913dc691 | 7b79f91d1bd645269a0c9cfd18c27b7e1cb773b936b183da4ca8dc687c90ee1c | 0 | 0 | 0 | zhiban-center/core/xwebd_client.py
+zhiban-center/create_shortcut.ps1 | 1807 | 2e5f39f8491bff06a0189b1db4d5f9f5 | 570091bc5e9b8c2536a24411f45d55e19e184245ce21a16f09d4eab04cf93e5b | 51 | 51 | 0 | zhiban-center/create_shortcut.ps1
+zhiban-center/main.py | 2430 | 260891bbd6975c8c0daeefbae0c0c62c | 0ad50b0e5302f9197358d8b35e5d5f6cbfc51676a7d9ac3114a01ad86b432157 | 0 | 0 | 0 | zhiban-center/main.py
+zhiban-center/requirements.txt | 111 | 3cd47e6b80ef845806b8b90512f9f976 | f0385e900d3ba19aaec2b503516bdb057a3745c3cd2bcedda9aa8121d810518d | 0 | 0 | 0 | zhiban-center/requirements.txt
+zhiban-center/start_zhiban_center.cmd | 598 | 9caf65a8884387bd28db10d780d0d732 | aff162f3a43702eddb97854ec3f7375bd1e2a3cb40541d08b7bbc7aa715bfb0f | 16 | 16 | 0 | zhiban-center/start_zhiban_center.cmd
+zhiban-center/tests/__init__.py | 48 | 4a67c955dadc0870299c0944690f1cb0 | ec8ebfb96c0742c0eecf410825e67544b8df6f71de842688ea10185e9e3e8b99 | 0 | 0 | 0 | zhiban-center/tests/__init__.py
+zhiban-center/tests/test_local_services.py | 4185 | 00de813feee3ec7d5c908ce2acb9217e | 62feeda6e07139d30d761eb7e5314a24491d70c4a288d2b35805401822626c54 | 0 | 0 | 0 | zhiban-center/tests/test_local_services.py
+zhiban-center/tests/test_mic_manager.py | 3892 | b45b9da9daa2352ad5457f11a7df1f88 | a61206840d31806f319962b6ea5f0f91d7cecfc448b1cd018585bd00c0054346 | 0 | 0 | 0 | zhiban-center/tests/test_mic_manager.py
+zhiban-center/tests/test_xwebd_client.py | 4984 | 7a95cafe968afa5cbe3f09559ef214d2 | 5acef44eed8ba42582fe79917c4e87da390f1a3ade8f135818fb77c31effca69 | 0 | 0 | 0 | zhiban-center/tests/test_xwebd_client.py
+zhiban-center/ui/__init__.py | 47 | f3a0d9e16391102941a14cc187b65776 | 6a28384bf4bb1a76de635226d6bd76d24abf1e8defa8833082f9a2a9d4994a0c | 0 | 0 | 0 | zhiban-center/ui/__init__.py
+zhiban-center/ui/main_window.py | 16586 | f783c0f99cea8919729ecc37644946c0 | 7eccd409528cfdedb09776d25bdc99716c0245c65d65f02f54e95f04b0c65f0d | 0 | 0 | 0 | zhiban-center/ui/main_window.py
+zhiban-center/ui/page_dashboard.py | 12835 | 174efee0c45eb915e6dde377d11a6da9 | 2c8a2f2f9b7be6ad04b643cfe9de205a8f74b411dd2e4c6f0fd72157ac5902bd | 0 | 0 | 0 | zhiban-center/ui/page_dashboard.py
+zhiban-center/ui/page_links.py | 4800 | 17640dc2607b9699abb2342726fa24e6 | 0afd1409834714be7d33a0bc680557bfb1d7b23111c9f475162d7d2512ed3067 | 0 | 0 | 0 | zhiban-center/ui/page_links.py
+zhiban-center/ui/page_mic.py | 13784 | 04f28c7af8b2c95b33d25abcef7f4abd | 3075471fa1768e2205da929658ac4939c6346eacd0e340ca97675816d29b90ef | 0 | 0 | 0 | zhiban-center/ui/page_mic.py
+zhiban-center/ui/page_music.py | 24287 | 76faf06729c3ff2b53d32c883f271960 | 8183f8886cb98aaa1ab679dfb1b255aa80311e790c1d15c3970c92fd1a5e4457 | 0 | 0 | 0 | zhiban-center/ui/page_music.py
+zhiban-center/ui/page_screen.py | 7861 | d7849bbb0ef2db7cb52baf563237f974 | 61b3b954b1f130996070ff05e482477c1774e72eba62ea8271f7a72e4ed45ee7 | 0 | 0 | 0 | zhiban-center/ui/page_screen.py
+zhiban-center/ui/page_tools.py | 18700 | 5378f5e54d99639b5254d1cfbcef8604 | 5b337c5652dcc763f9ba14999f7474f41ea512ea1263e4ec394f4a8e982f97ea | 0 | 0 | 0 | zhiban-center/ui/page_tools.py
+zhiban-center/ui/theme.py | 12097 | 1ef98522c6a6db44c3fc9a15360c2f42 | 6dad05a54fe8669b1bee35bc342a44046b59630fdb16d522b8e49f8b6e9641ec | 0 | 0 | 0 | zhiban-center/ui/theme.py

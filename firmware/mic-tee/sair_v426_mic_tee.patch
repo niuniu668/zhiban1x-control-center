@@ -1,0 +1,91 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -54,6 +54,7 @@
+ #include "mem_probe.h"
+ #include "wakeup_module.h"
+ #include "audio_dispatcher.h"
++#include "mic_tee.h"
+ #include "touch_key.h"
+ #include "protocol_handler.h"
+ #include "audio_player.h"
+@@ -2720,6 +2721,16 @@
+     return -1;
+ }
+ 
++static void mic_tee_sync_wakeup(app_context_t *app)
++{
++    static int s_last_active = 0;
++    int active = mic_tee_is_client_active();
++    if (active == s_last_active) return;
++    s_last_active = active;
++    if (active) wakeup_pause_feed(&app->wakeup);
++    else wakeup_resume_feed(&app->wakeup);
++}
++
+ int main(int argc, char *argv[])
+ {
+     int ret;
+@@ -3042,6 +3053,16 @@
+ 
+     /* 初始化音频分发器 */
+     audio_dispatcher_init(&app->audio_disp);
++    if (audio_dispatcher_register(&app->audio_disp, mic_tee_on_audio, NULL) == 0 &&
++        mic_tee_start(app->self_pipe[1]) == 0)
++    {
++        PLOG_I("INIT", "mic_tee started (127.0.0.1:%u, SCHED_OTHER prio0)", MIC_TEE_PORT);
++    }
++    else
++    {
++        audio_dispatcher_unregister(&app->audio_disp, mic_tee_on_audio);
++        PLOG_W("INIT", "mic_tee start failed, PCM tee disabled");
++    }
+     heap_check("pre-wakeup");
+ 
+     /* 早期初始化录音模块（仅编码器+回调，无proto），使precache可用 */
+@@ -3177,6 +3198,7 @@
+             {
+             }
+         }
++        mic_tee_sync_wakeup(app);
+ 
+         /* 处理IPC消息 */
+         {
+@@ -3406,7 +3428,7 @@
+              * 音频(实测: 会话结束后唤醒失灵). 主循环周期检查强制恢复,
+              * 无论根因是何种竞态, 下一循环 tick 即自愈 */
+             if (cur_state == kStateIdle && app->wakeup.started &&
+-                !wakeup_is_feed_active(&app->wakeup))
++                !wakeup_is_feed_active(&app->wakeup) && !mic_tee_is_client_active())
+             {
+                 wakeup_resume_feed(&app->wakeup);
+                 PLOG_W("WAKEUP", "feed 意外未激活, 已自愈恢复");
+@@ -3477,6 +3499,10 @@
+     app->recorder_running = 0;
+     pthread_join(app->recorder_thread, NULL);
+ 
++    audio_dispatcher_unregister(&app->audio_disp, mic_tee_on_audio);
++    mic_tee_stop();
++    wakeup_resume_feed(&app->wakeup);
++
+     /* 清理所有模块资源 */
+     wait_connect_thread_exit(app);
+     if (app->proto_initialized)
+--- a/build.sh
++++ b/build.sh
+@@ -135,6 +135,8 @@
+ $CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/display_ctrl.c" -o "$BUILD_DIR/display_ctrl.o"
+ echo "[19e] Compiling mem_probe.o"
+ $CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/mem_probe.c" -o "$BUILD_DIR/mem_probe.o"
++echo "[19f/20] Compiling mic_tee.o"
++$CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/mic_tee.c" -o "$BUILD_DIR/mic_tee.o"
+ 
+ echo "Linking sair"
+ $CC --sysroot=$SYSROOT \
+@@ -166,6 +168,7 @@
+     $BUILD_DIR/use_limit.o \
+     $BUILD_DIR/display_ctrl.o \
+     $BUILD_DIR/mem_probe.o \
++    $BUILD_DIR/mic_tee.o \
+     -L$STUB_DIR \
+     -L$LIB_DIR \
+     -L$SYSROOT/usr/lib \

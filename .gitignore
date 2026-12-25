@@ -1,0 +1,16 @@
+# local run artifacts, caches and secrets - never commit
+__pycache__/
+*.py[cod]
+*.exe
+*.o
+*.log
+recordings/
+logs/
+run/
+evidence/
+config.json
+*.bak-*
+*.tmp
+*.lock
+*.lnk
+.env
