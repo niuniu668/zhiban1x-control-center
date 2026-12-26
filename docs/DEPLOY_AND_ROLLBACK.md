@@ -94,10 +94,27 @@ adb forward --remove tcp:19876
 - `sair` VmRSS 约 10.8–11.2 MB，较早期基线高约 0.5 MB，但 180s 采集期间基本恒定；未做长期泄漏试验。
 - 现场唤醒词人声确认与长期稳定性需由设备持有者完成。
 
+## 6.1 v1.0.1 升级（已有 wrapper）与首次安装的区别
+
+- **已有 v1.0.0 wrapper 的升级（推荐最小变更）**：只替换 `/var/upgrade/sair.patched`（`.staging` 中转 + MD5 校验 + 原子 `mv`，保持 LF/755），**不改动** `/var/upgrade/sair`（wrapper）、`/var/upgrade/sair.v426.golden`、`/var/upgrade/test.sh` 和现有 `sair.patched.prev…` 旧版备份。
+  - 新 `sair.patched`：981,760 B，MD5 `ff9246f7716ed82d635dae17e49daa91`，SHA-256 `a6a0b4a57561cf533716a1531af96e7cb4c9cd8b6e39963cfc4a3b973169ba81`。
+  - 旧 v1.0.0 `sair.patched`：981,760 B，MD5 `c44666a4938258555e31cda94ab9cf26`，SHA-256 `f4903ad12a53e57503cab91a4c3fa03f3980250d42f0958d2396b312e1c507bd`。
+  - 设备端无 `sha256sum`，只能用 `md5sum` 核对；PC 端必须用 `Get-FileHash -Algorithm SHA256` 或 `sha256sum -c SHA256SUMS.txt` 确认。
+  - 升级到 v1.0.1 后仍沿用三级回滚：一级 `touch DISABLE_SAIR_PATCH && reboot`；二级原子还原 golden；三级 PC 端清理。若需回退到 v1.0.0 补丁版，用已保留的 `sair.patched.prev…` 备份原子替换回去，再复核 MD5。
+- **首次安装（尚无 wrapper）**：按 §2–§4 完整门槛执行，上传 `sair.wrapper.sh`、`sair.v426.golden`、`sair.patched`（v1.0.1），并把 `/var/upgrade/sair` 设为 wrapper（LF、755）。不要把 1,381 B 的 wrapper 入口当成 golden 备份。
+- **版本辨认**：v1.0.1 与 v1.0.0 内嵌版本均为 4.2.7、体积相同，真机 `xwebd` 回报的版本号无法区分，必须以 SHA-256（PC）/ MD5（设备）判定。
+
+### v1.0.1 已知限制（升级前须知）
+
+1. 5 条上游 `libmbedtls.a` 构建绝对路径继承自 v1.0.0/golden，非本次新引入；不含本机用户名/设备号/凭据，重编静态库会改变已真机验收二进制哈希。
+2. 保护窗固定 1s/1.5s，持续 >1s 的连发未覆盖，真机防抖手感未实测闭环；本次仅覆盖短时（200–500ms 间隔）连发风暴。
+3. 设备端仅 MD5 校验（BusyBox 无 `sha256sum`），PC 侧 SHA-256 已知并以 `SHA256SUMS.txt` 为准。
+4. 内嵌 4.2.7 与 v1.0.0 相同，须用 SHA-256 区分版本（旧 `f4903ad1…` / 新 `a6a0b4a5…`）。
+
 ## 7. 最终 Go / No-Go
 
 | 项目 | 决策 |
 |---|---|
-| 离线交付（源码/补丁/预编译制品/测试/文档） | Go |
+| 离线交付（源码/补丁/预编译制品/测试/文档，v1.0.1） | Conditional Go：以上 4 条已知限制须随发布说明一并保留 |
 | 真机部署 | 需用户明确授权并按 §2–§4 执行；未获授权时 No-Go |
 | 未来灰度 | Conditional Go：G1–G5 全部通过、完成备份、使用阈值=2 的 wrapper |

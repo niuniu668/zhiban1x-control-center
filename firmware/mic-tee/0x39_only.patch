@@ -1,0 +1,57 @@
+diff -ruN stage_mic_tee/include/app_context.h stage/include/app_context.h
+--- stage_mic_tee/include/app_context.h	2026-12-17 12:26:40.620624000 +0800
++++ stage/include/app_context.h	2026-12-26 10:04:49.235293000 +0800
+@@ -94,6 +94,7 @@
+     uint64_t wakeup_cooldown_ms;
+     uint64_t ws_ping_interval_ms;
+     uint64_t last_button_wakeup_ms;
++    uint64_t last_top_close_ms;  /* 顶部触摸键 0x39 最近一次关闭会话时刻, 用于连发防抖 */
+     uint64_t last_tts_audio_ms;
+     /* 最近一次收到用户语音识别文本的时刻(0=本会话尚未收到)。
+      * 仅用于会话总超时的"活跃续期"判定: 连续多轮对话中用户说话时状态是
+diff -ruN stage_mic_tee/src/main.c stage/src/main.c
+--- stage_mic_tee/src/main.c	2026-12-26 10:04:22.909115100 +0800
++++ stage/src/main.c	2026-12-26 10:07:02.579831300 +0800
+@@ -1733,12 +1733,23 @@
+         break;
+     case 0x39:
+     {
++        uint64_t now = get_time_ms();
+         xiaozhi_state_t cur = state_machine_get_state(&g_app.sm);
+         if (cur == kStateListening || cur == kStateConnecting || cur == kStateSpeaking)
+         {
++            /* 顶部触摸键连发防抖：唤醒后 1s 内或上次关闭后 1.5s 内的重复 0x39 不掐断会话。
++             * 稳定主动的第二次按键（>1s）仍可正常关闭当前会话（toggle）。 */
++            if ((now - g_app.last_button_wakeup_ms < 1000) ||
++                (g_app.last_wakeup_ms > 0 && now - g_app.last_wakeup_ms < 1000) ||
++                (g_app.last_top_close_ms > 0 && now - g_app.last_top_close_ms < 1500))
++            {
++                PLOG_D("IPC", "唤醒按钮 0x39: 活跃态防抖, 忽略");
++                break;
++            }
+             /* 顶部触摸键再次按下 = 关闭当前会话（toggle），不走唤醒 */
+             PLOG_I("IPC", "唤醒按钮 0x39: 当前 %s, 关闭会话",
+                    state_machine_get_state_name(cur));
++            g_app.last_top_close_ms = now;
+             g_app.pending_key_top_close = 1;
+             if (g_app.self_pipe[1] >= 0)
+             {
+@@ -1748,8 +1759,16 @@
+             kill(getpid(), SIGUSR1);
+             break;
+         }
+-        uint64_t now = get_time_ms();
+-        if (now - g_app.last_button_wakeup_ms < 2000)
++        if (cur == kStateCleaning)
++        {
++            /* Cleaning 过渡态不刷新 last_button_wakeup_ms，避免无谓延长唤醒冷却 */
++            PLOG_D("IPC", "唤醒按钮 0x39: Cleaning 过渡态, 忽略");
++            break;
++        }
++        if ((g_app.last_top_close_ms > 0 && now - g_app.last_top_close_ms < 1500) ||
++            (g_app.last_cleaning_end_time_ms > 0 &&
++             now - g_app.last_cleaning_end_time_ms < 2000) ||
++            (now - g_app.last_button_wakeup_ms < 2000))
+         {
+             PLOG_D("IPC", "唤醒按钮 0x39: 冷却中, 忽略");
+         }

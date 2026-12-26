@@ -1,6 +1,6 @@
-# zhiban1x-control-center
+# zhiban1x-control-center（v1.0.1）
 
-智伴 1X（GS705B）**控制中心 v1.0** + **`mic_tee` 固件补丁** + **PC 虚拟麦克风**：一个仓库克隆即得 PyQt5 桌面 GUI、`sair` 4.2.6 `mic_tee` 补丁源码/预编译二进制/自回退包装脚本、`pc_mic_bridge`（ZMIC 逐帧解析 + 16k→48k 多相 FIR + VB-CABLE）与安全白名单体检脚本。
+智伴 1X（GS705B）**控制中心 v1.0** + **`mic_tee` 固件补丁（v1.0.1 含顶部触摸 `0x39` 防抖）** + **PC 虚拟麦克风**：一个仓库克隆即得 PyQt5 桌面 GUI、`sair` 4.2.6 `mic_tee` 补丁源码/预编译二进制/自回退包装脚本、`pc_mic_bridge`（ZMIC 逐帧解析 + 16k→48k 多相 FIR + VB-CABLE）与安全白名单体检脚本。
 
 > 本仓库仅面向用户自有设备的个人学习与使用，非官方固件；不刷写 rootfs/bootloader。所有内容已脱敏：不含设备序列号、用户目录、私有 IP、密钥或用户录音。
 
@@ -12,7 +12,7 @@
 |---|---|
 | `zhiban-center/` | Windows 桌面控制中心（PyQt5）：设备总览、录音与虚拟麦、音乐台、AI 副屏、设备工具、快捷入口 |
 | `robot-mic/` | `pc_mic_bridge.py`（adb-hexdump 无损接收 + WAV/raw/虚拟麦）、`safe_robot.ps1` 白名单体检/受控重启、`start_robot_mic.cmd`、`host-prototype/` 纯离线 C 原型与单测 |
-| `firmware/mic-tee/` | `sair.patched`、`sair.wrapper.sh`、`sair.v426.golden`、补丁源码与宿主单测、`BUILD_AND_TEST.md` |
+| `firmware/mic-tee/` | `sair.patched`（v1.0.1）、`sair.wrapper.sh`、`sair.v426.golden`、v1.0.0 与 v1.0.1 补丁、补丁源码与宿主单测、`BUILD_AND_TEST.md` |
 | `docs/` | 架构与安全、部署与回滚、虚拟麦设置、音质修复说明 |
 
 ## 2. 四仓生态总览
@@ -66,7 +66,7 @@ python -m pip install -r zhiban-center\requirements.txt
 
 ### 4.2 设备端准备（已有 `mic_tee` 补丁时）
 
-把 `firmware/mic-tee/sair.wrapper.sh` 部署为 `/var/upgrade/sair`，`sair.patched`、`sair.v426.golden` 放入 `/var/upgrade/`（LF、755）。完整门槛、备份与回滚见 [`docs/DEPLOY_AND_ROLLBACK.md`](docs/DEPLOY_AND_ROLLBACK.md)。
+把 `firmware/mic-tee/sair.wrapper.sh` 部署为 `/var/upgrade/sair`，`sair.patched`、`sair.v426.golden` 放入 `/var/upgrade/`（LF、755）。**已有 v1.0.0 wrapper 的设备升级到 v1.0.1 只需替换 `sair.patched`**，保留现有 wrapper、golden 与旧版备份；完整门槛、备份与回滚见 [`docs/DEPLOY_AND_ROLLBACK.md`](docs/DEPLOY_AND_ROLLBACK.md)。
 
 ### 4.3 启动控制中心
 
@@ -95,12 +95,16 @@ python robot-mic\pc_mic_bridge.py --transport adb-hexdump --port 19876 --virtual
 
 | 文件 | 字节数 | SHA-256 |
 |---|---:|---|
-| `firmware/mic-tee/sair.patched` | 981,760 | `f4903ad12a53e57503cab91a4c3fa03f3980250d42f0958d2396b312e1c507bd` |
+| `firmware/mic-tee/sair.patched`（v1.0.1） | 981,760 | `a6a0b4a57561cf533716a1531af96e7cb4c9cd8b6e39963cfc4a3b973169ba81` |
 | `firmware/mic-tee/sair.wrapper.sh` | 1,381 | `a9030f6e5388fa8e325f976ac5829017a80e8c6edcdc656b6dd80e77c05effce` |
 | `firmware/mic-tee/sair.v426.golden` | 977,640 | `483b393967d705bdb3c7ba0e37d55618281f0ce484c6e619f6883f9a0a5ceed6` |
-| `firmware/mic-tee/sair_v426_mic_tee.patch` | 2,931 | 见 `SHA256SUMS.txt` |
+| `firmware/mic-tee/sair_v426_mic_tee.patch`（v1.0.0 历史） | 2,931 | 见 `SHA256SUMS.txt` |
+| `firmware/mic-tee/sair_v426_mic_tee_0x39.patch`（v1.0.1 完整） | 19,553 | `4ff17229c98b2831b8ee123c9ed19fd02325df98bdac281b7367d48d1891be4c` |
+| `firmware/mic-tee/0x39_only.patch`（v1.0.1 增量） | 2,878 | `923fa6fd5a9e752871899225287cbc96ce89fa62e35ecf4e66be2b4ea918c716` |
 
 - 源码基线为 `sair` **v4.2.6**；上游 `build.sh` 编译时自动递增 `.version`，因此 `sair.patched` 内嵌版本为 **4.2.7**，真机 `xwebd` 会回报 `"version": "4.2.7"`（符合预期）。
+- **区分两个 4.2.7**：v1.0.0 与 v1.0.1 内嵌版本、文件大小、7 项 `DT_NEEDED` 与 176 个动态未定义符号均相同，须以 SHA-256 区分（旧 `f4903ad1…` / MD5 `c44666a4…`；新 `a6a0b4a5…` / MD5 `ff9246f7…`）；设备端无 `sha256sum`，仅能用 MD5 校验。
+- v1.0.1 改动：顶部触摸 `0x39` 连发防抖（活跃态 1s 保护窗、关闭后 1.5s 保护窗，`Cleaning` 直接忽略），未改 ZMIC 协议、PC 接口或 GUI。详见 [`firmware/mic-tee/BUILD_AND_TEST.md`](firmware/mic-tee/BUILD_AND_TEST.md) §3.5。
 - `sair.wrapper.sh` 为 LF 换行、无 BOM；`DISABLE_SAIR_PATCH` 可秒级软禁用；连续 2 次启动存活 <120s 自动切回 golden（抢在 `boot_watchdog.sh` 阈值 3 之前止损）。
 - 校验：`Get-FileHash firmware\mic-tee\sair.patched -Algorithm SHA256` 或 `sha256sum -c SHA256SUMS.txt`。完整清单见 `MANIFEST.txt`。
 
@@ -142,6 +146,10 @@ robot-mic\host-prototype\test.cmd
 - `sair` VmRSS 约 10.8–11.2 MB，较早期基线高约 0.5 MB，180 s 采集期间基本恒定；未做长期泄漏试验。
 - 唤醒词现场人声确认与长期稳定性需由设备持有者完成。
 - 不包含交叉 SDK、设备库、VB-CABLE 驱动；复现构建需按 `BUILD_AND_TEST.md` 自备工具链与上游 v4.2.6 源码。
+- **v1.0.1 限制 1**：5 条上游 `libmbedtls.a` 构建绝对路径继承自 v1.0.0/golden，非本次新引入；不含本机用户名/设备号/凭据。
+- **v1.0.1 限制 2**：保护窗 1s/1.5s，持续 >1s 连发未覆盖，真机防抖手感未实测闭环；仅承诺拦截 200–500ms 间隔短时连发。
+- **v1.0.1 限制 3**：设备端仅 MD5 校验（无 `sha256sum`），PC 侧 SHA-256 已知（`a6a0b4a5…`）。
+- **v1.0.1 限制 4**：内嵌 4.2.7 与 v1.0.0 相同，须用 SHA-256 区分版本（旧 `f4903ad1…` / 新 `a6a0b4a5…`）。
 
 ## 9. 许可与致谢
 

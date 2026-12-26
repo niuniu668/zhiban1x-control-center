@@ -1,0 +1,603 @@
+diff -ruN baseline/build.sh stage/build.sh
+--- baseline/build.sh	2026-12-17 12:26:40.619038400 +0800
++++ stage/build.sh	2026-12-26 10:04:22.920531200 +0800
+@@ -135,6 +135,8 @@
+ $CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/display_ctrl.c" -o "$BUILD_DIR/display_ctrl.o"
+ echo "[19e] Compiling mem_probe.o"
+ $CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/mem_probe.c" -o "$BUILD_DIR/mem_probe.o"
++echo "[19f/20] Compiling mic_tee.o"
++$CC $COMMON_CFLAGS -c "$PROJECT_DIR/src/mic_tee.c" -o "$BUILD_DIR/mic_tee.o"
+ 
+ echo "Linking sair"
+ $CC --sysroot=$SYSROOT \
+@@ -166,6 +168,7 @@
+     $BUILD_DIR/use_limit.o \
+     $BUILD_DIR/display_ctrl.o \
+     $BUILD_DIR/mem_probe.o \
++    $BUILD_DIR/mic_tee.o \
+     -L$STUB_DIR \
+     -L$LIB_DIR \
+     -L$SYSROOT/usr/lib \
+diff -ruN baseline/include/app_context.h stage/include/app_context.h
+--- baseline/include/app_context.h	2026-12-17 12:26:40.620624000 +0800
++++ stage/include/app_context.h	2026-12-26 10:04:49.235293000 +0800
+@@ -94,6 +94,7 @@
+     uint64_t wakeup_cooldown_ms;
+     uint64_t ws_ping_interval_ms;
+     uint64_t last_button_wakeup_ms;
++    uint64_t last_top_close_ms;  /* 顶部触摸键 0x39 最近一次关闭会话时刻, 用于连发防抖 */
+     uint64_t last_tts_audio_ms;
+     /* 最近一次收到用户语音识别文本的时刻(0=本会话尚未收到)。
+      * 仅用于会话总超时的"活跃续期"判定: 连续多轮对话中用户说话时状态是
+diff -ruN baseline/include/mic_tee.h stage/include/mic_tee.h
+--- baseline/include/mic_tee.h	1970-01-01 08:00:00.000000000 +0800
++++ stage/include/mic_tee.h	2026-12-24 09:12:15.775974100 +0800
+@@ -0,0 +1,31 @@
++#ifndef MIC_TEE_H
++#define MIC_TEE_H
++
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define MIC_TEE_PORT              19876u
++#define MIC_TEE_SAMPLE_RATE       16000u
++#define MIC_TEE_CHANNELS          1u
++#define MIC_TEE_BITS              16u
++#define MIC_TEE_FRAME_SAMPLES     320u
++#define MIC_TEE_FRAME_BYTES       640u
++#define MIC_TEE_HEADER_SIZE       16u
++#define MIC_TEE_STALL_MS          500u
++#define MIC_TEE_STACK_SIZE        (32u * 1024u)
++
++int mic_tee_start(int notify_fd);
++void mic_tee_stop(void);
++int mic_tee_is_client_active(void);
++void mic_tee_on_audio(const int16_t *data, int len, void *user_data);
++uint32_t mic_tee_drop_frames(void);
++uint32_t mic_tee_frames_sent(void);
++uint32_t mic_tee_clients_accepted(void);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff -ruN baseline/src/main.c stage/src/main.c
+--- baseline/src/main.c	2026-12-17 12:26:40.733842100 +0800
++++ stage/src/main.c	2026-12-26 10:07:02.579831300 +0800
+@@ -54,6 +54,7 @@
+ #include "mem_probe.h"
+ #include "wakeup_module.h"
+ #include "audio_dispatcher.h"
++#include "mic_tee.h"
+ #include "touch_key.h"
+ #include "protocol_handler.h"
+ #include "audio_player.h"
+@@ -1732,12 +1733,23 @@
+         break;
+     case 0x39:
+     {
++        uint64_t now = get_time_ms();
+         xiaozhi_state_t cur = state_machine_get_state(&g_app.sm);
+         if (cur == kStateListening || cur == kStateConnecting || cur == kStateSpeaking)
+         {
++            /* 顶部触摸键连发防抖：唤醒后 1s 内或上次关闭后 1.5s 内的重复 0x39 不掐断会话。
++             * 稳定主动的第二次按键（>1s）仍可正常关闭当前会话（toggle）。 */
++            if ((now - g_app.last_button_wakeup_ms < 1000) ||
++                (g_app.last_wakeup_ms > 0 && now - g_app.last_wakeup_ms < 1000) ||
++                (g_app.last_top_close_ms > 0 && now - g_app.last_top_close_ms < 1500))
++            {
++                PLOG_D("IPC", "唤醒按钮 0x39: 活跃态防抖, 忽略");
++                break;
++            }
+             /* 顶部触摸键再次按下 = 关闭当前会话（toggle），不走唤醒 */
+             PLOG_I("IPC", "唤醒按钮 0x39: 当前 %s, 关闭会话",
+                    state_machine_get_state_name(cur));
++            g_app.last_top_close_ms = now;
+             g_app.pending_key_top_close = 1;
+             if (g_app.self_pipe[1] >= 0)
+             {
+@@ -1747,8 +1759,16 @@
+             kill(getpid(), SIGUSR1);
+             break;
+         }
+-        uint64_t now = get_time_ms();
+-        if (now - g_app.last_button_wakeup_ms < 2000)
++        if (cur == kStateCleaning)
++        {
++            /* Cleaning 过渡态不刷新 last_button_wakeup_ms，避免无谓延长唤醒冷却 */
++            PLOG_D("IPC", "唤醒按钮 0x39: Cleaning 过渡态, 忽略");
++            break;
++        }
++        if ((g_app.last_top_close_ms > 0 && now - g_app.last_top_close_ms < 1500) ||
++            (g_app.last_cleaning_end_time_ms > 0 &&
++             now - g_app.last_cleaning_end_time_ms < 2000) ||
++            (now - g_app.last_button_wakeup_ms < 2000))
+         {
+             PLOG_D("IPC", "唤醒按钮 0x39: 冷却中, 忽略");
+         }
+@@ -2720,6 +2740,16 @@
+     return -1;
+ }
+ 
++static void mic_tee_sync_wakeup(app_context_t *app)
++{
++    static int s_last_active = 0;
++    int active = mic_tee_is_client_active();
++    if (active == s_last_active) return;
++    s_last_active = active;
++    if (active) wakeup_pause_feed(&app->wakeup);
++    else wakeup_resume_feed(&app->wakeup);
++}
++
+ int main(int argc, char *argv[])
+ {
+     int ret;
+@@ -3042,6 +3072,16 @@
+ 
+     /* 初始化音频分发器 */
+     audio_dispatcher_init(&app->audio_disp);
++    if (audio_dispatcher_register(&app->audio_disp, mic_tee_on_audio, NULL) == 0 &&
++        mic_tee_start(app->self_pipe[1]) == 0)
++    {
++        PLOG_I("INIT", "mic_tee started (127.0.0.1:%u, SCHED_OTHER prio0)", MIC_TEE_PORT);
++    }
++    else
++    {
++        audio_dispatcher_unregister(&app->audio_disp, mic_tee_on_audio);
++        PLOG_W("INIT", "mic_tee start failed, PCM tee disabled");
++    }
+     heap_check("pre-wakeup");
+ 
+     /* 早期初始化录音模块（仅编码器+回调，无proto），使precache可用 */
+@@ -3177,6 +3217,7 @@
+             {
+             }
+         }
++        mic_tee_sync_wakeup(app);
+ 
+         /* 处理IPC消息 */
+         {
+@@ -3406,7 +3447,7 @@
+              * 音频(实测: 会话结束后唤醒失灵). 主循环周期检查强制恢复,
+              * 无论根因是何种竞态, 下一循环 tick 即自愈 */
+             if (cur_state == kStateIdle && app->wakeup.started &&
+-                !wakeup_is_feed_active(&app->wakeup))
++                !wakeup_is_feed_active(&app->wakeup) && !mic_tee_is_client_active())
+             {
+                 wakeup_resume_feed(&app->wakeup);
+                 PLOG_W("WAKEUP", "feed 意外未激活, 已自愈恢复");
+@@ -3477,6 +3518,10 @@
+     app->recorder_running = 0;
+     pthread_join(app->recorder_thread, NULL);
+ 
++    audio_dispatcher_unregister(&app->audio_disp, mic_tee_on_audio);
++    mic_tee_stop();
++    wakeup_resume_feed(&app->wakeup);
++
+     /* 清理所有模块资源 */
+     wait_connect_thread_exit(app);
+     if (app->proto_initialized)
+diff -ruN baseline/src/mic_tee.c stage/src/mic_tee.c
+--- baseline/src/mic_tee.c	1970-01-01 08:00:00.000000000 +0800
++++ stage/src/mic_tee.c	2026-12-24 09:22:04.622918400 +0800
+@@ -0,0 +1,417 @@
++#include "mic_tee.h"
++
++#ifdef _WIN32
++#include <winsock2.h>
++#include <ws2tcpip.h>
++#include <windows.h>
++#else
++#include <arpa/inet.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <poll.h>
++#include <sched.h>
++#include <sys/prctl.h>
++#include <sys/socket.h>
++#include <sys/types.h>
++#include <time.h>
++#include <unistd.h>
++#endif
++
++#include <pthread.h>
++#include <string.h>
++
++#ifdef _WIN32
++typedef SOCKET sock_t;
++#define SOCK_INVALID INVALID_SOCKET
++static int sock_close(sock_t s) { return closesocket(s); }
++static int sock_last_err(void) { return WSAGetLastError(); }
++static int err_would_block(int e) { return e == WSAEWOULDBLOCK; }
++static void sleep_ms(unsigned ms) { Sleep(ms); }
++static int set_nonblock(sock_t s, int on) { u_long m = on ? 1ul : 0ul; return ioctlsocket(s, FIONBIO, &m); }
++static uint64_t now_ms_monotonic(void)
++{
++    static LARGE_INTEGER freq = {0};
++    LARGE_INTEGER c;
++    if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
++    QueryPerformanceCounter(&c);
++    return (uint64_t)((double)c.QuadPart * 1000.0 / (double)freq.QuadPart);
++}
++#else
++typedef int sock_t;
++#define SOCK_INVALID (-1)
++static int sock_close(sock_t s) { return close(s); }
++static int sock_last_err(void) { return errno; }
++static int err_would_block(int e) { return e == EAGAIN || e == EWOULDBLOCK; }
++static void sleep_ms(unsigned ms) { usleep(ms * 1000u); }
++static int set_nonblock(sock_t s, int on)
++{
++    int f = fcntl(s, F_GETFL, 0);
++    return f < 0 ? -1 : fcntl(s, F_SETFL, on ? (f | O_NONBLOCK) : (f & ~O_NONBLOCK));
++}
++static uint64_t now_ms_monotonic(void)
++{
++    struct timespec ts;
++    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0u;
++    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)(ts.tv_nsec / 1000000L);
++}
++#endif
++
++#ifndef MSG_NOSIGNAL
++#define MSG_NOSIGNAL 0
++#endif
++
++#define MIC_TEE_RING_CAPACITY 16384u
++#define MIC_TEE_RING_MASK     (MIC_TEE_RING_CAPACITY - 1u)
++
++static uint8_t s_ring_buf[MIC_TEE_RING_CAPACITY];
++static volatile uint32_t s_wr;
++static volatile uint32_t s_rd;
++static volatile uint32_t s_drop_frames;
++static volatile uint32_t s_drop_bytes;
++static volatile uint32_t s_frames_sent;
++static volatile uint32_t s_clients_accepted;
++static volatile uint32_t s_client_gen;
++static volatile int s_client_active;
++static volatile int s_stop;
++static volatile int s_notify_fd = -1;
++static sock_t s_listen_fd = SOCK_INVALID;
++static pthread_t s_tid;
++static int s_thread_started;
++
++static int16_t s_residual[2];
++static int s_residual_n;
++static int16_t s_frame[MIC_TEE_FRAME_SAMPLES];
++static int s_frame_n;
++static uint32_t s_last_gen;
++
++static void ring_flush(void)
++{
++    uint32_t wr = __atomic_load_n(&s_wr, __ATOMIC_ACQUIRE);
++    __atomic_store_n(&s_rd, wr, __ATOMIC_RELEASE);
++}
++
++static size_t ring_push(const uint8_t *data, size_t n)
++{
++    uint32_t wr = __atomic_load_n(&s_wr, __ATOMIC_ACQUIRE);
++    uint32_t rd = __atomic_load_n(&s_rd, __ATOMIC_ACQUIRE);
++    uint32_t off;
++    size_t first;
++
++    if (n == 0u || n > MIC_TEE_RING_CAPACITY) return 0u;
++    if (n > (size_t)(MIC_TEE_RING_CAPACITY - (wr - rd))) {
++        __atomic_add_fetch(&s_drop_frames, 1u, __ATOMIC_RELAXED);
++        __atomic_add_fetch(&s_drop_bytes, (uint32_t)n, __ATOMIC_RELAXED);
++        return 0u;
++    }
++    off = wr & MIC_TEE_RING_MASK;
++    first = (size_t)(MIC_TEE_RING_CAPACITY - off);
++    if (first > n) first = n;
++    memcpy(s_ring_buf + off, data, first);
++    if (n > first) memcpy(s_ring_buf, data + first, n - first);
++    __atomic_store_n(&s_wr, wr + (uint32_t)n, __ATOMIC_RELEASE);
++    return n;
++}
++
++static size_t ring_pop_exact(uint8_t *out, size_t n)
++{
++    uint32_t rd = __atomic_load_n(&s_rd, __ATOMIC_ACQUIRE);
++    uint32_t wr = __atomic_load_n(&s_wr, __ATOMIC_ACQUIRE);
++    uint32_t off;
++    size_t first;
++
++    if (n == 0u || n > MIC_TEE_RING_CAPACITY) return 0u;
++    if ((size_t)(wr - rd) < n) return 0u;
++    off = rd & MIC_TEE_RING_MASK;
++    first = (size_t)(MIC_TEE_RING_CAPACITY - off);
++    if (first > n) first = n;
++    memcpy(out, s_ring_buf + off, first);
++    if (n > first) memcpy(out + first, s_ring_buf, n - first);
++    __atomic_store_n(&s_rd, rd + (uint32_t)n, __ATOMIC_RELEASE);
++    return n;
++}
++
++static void put_u16_le(uint8_t *p, uint16_t v)
++{
++    p[0] = (uint8_t)(v & 0xffu);
++    p[1] = (uint8_t)((v >> 8) & 0xffu);
++}
++
++static void put_u32_le(uint8_t *p, uint32_t v)
++{
++    p[0] = (uint8_t)(v & 0xffu);
++    p[1] = (uint8_t)((v >> 8) & 0xffu);
++    p[2] = (uint8_t)((v >> 16) & 0xffu);
++    p[3] = (uint8_t)((v >> 24) & 0xffu);
++}
++
++static void zmic_pack_frame(uint8_t out[MIC_TEE_HEADER_SIZE + MIC_TEE_FRAME_BYTES],
++                            const uint8_t pcm[MIC_TEE_FRAME_BYTES])
++{
++    out[0] = 'Z';
++    out[1] = 'M';
++    out[2] = 'I';
++    out[3] = 'C';
++    put_u32_le(out + 4, MIC_TEE_SAMPLE_RATE);
++    put_u16_le(out + 8, MIC_TEE_CHANNELS);
++    put_u16_le(out + 10, MIC_TEE_BITS);
++    put_u32_le(out + 12, MIC_TEE_FRAME_BYTES);
++    memcpy(out + MIC_TEE_HEADER_SIZE, pcm, MIC_TEE_FRAME_BYTES);
++}
++
++static void notify_main_loop(void)
++{
++    int fd = __atomic_load_n(&s_notify_fd, __ATOMIC_ACQUIRE);
++    if (fd < 0) return;
++#ifdef _WIN32
++    {
++        char c = 'N';
++        (void)send((sock_t)fd, &c, 1, 0);
++    }
++#else
++    {
++        uint8_t b = 1u;
++        ssize_t r = write(fd, &b, 1);
++        (void)r;
++    }
++#endif
++}
++
++static void mic_tee_push_sample(int16_t s)
++{
++    s_frame[s_frame_n++] = s;
++    if (s_frame_n == MIC_TEE_FRAME_SAMPLES) {
++        (void)ring_push((const uint8_t *)s_frame, MIC_TEE_FRAME_BYTES);
++        s_frame_n = 0;
++    }
++}
++
++void mic_tee_on_audio(const int16_t *data, int len, void *user_data)
++{
++    int idx = 0;
++    int frames;
++    int used;
++    int i;
++
++    (void)user_data;
++    {
++        uint32_t gen = __atomic_load_n(&s_client_gen, __ATOMIC_ACQUIRE);
++        if (gen != s_last_gen) {
++            s_last_gen = gen;
++            s_residual_n = 0;
++            s_frame_n = 0;
++        }
++    }
++    if (!__atomic_load_n(&s_client_active, __ATOMIC_ACQUIRE)) {
++        s_residual_n = 0;
++        s_frame_n = 0;
++        return;
++    }
++    if (!data || len <= 0) return;
++
++    if (s_residual_n > 0) {
++        int need = 3 - s_residual_n;
++        int avail = need < len ? need : len;
++        int16_t group[3];
++        for (i = 0; i < s_residual_n; i++) group[i] = s_residual[i];
++        for (i = 0; i < avail; i++) group[s_residual_n + i] = data[i];
++        if (avail == need) {
++            mic_tee_push_sample(group[0]);
++            idx = avail;
++            s_residual_n = 0;
++        } else {
++            int total = s_residual_n + avail;
++            for (i = 0; i < total; i++) s_residual[i] = group[i];
++            s_residual_n = total;
++            return;
++        }
++    }
++
++    frames = (len - idx) / 3;
++    for (i = 0; i < frames; i++) mic_tee_push_sample(data[idx + i * 3]);
++    used = idx + frames * 3;
++    s_residual_n = len - used;
++    for (i = 0; i < s_residual_n; i++) s_residual[i] = data[used + i];
++}
++
++static int send_frame_nonblock(sock_t cfd, const uint8_t *data, size_t len)
++{
++    size_t off = 0;
++    const uint64_t deadline = now_ms_monotonic() + (uint64_t)MIC_TEE_STALL_MS;
++    while (off < len) {
++        int n;
++        if (__atomic_load_n(&s_stop, __ATOMIC_ACQUIRE)) return -1;
++        n = (int)send(cfd, (const char *)(data + off), (int)(len - off), MSG_NOSIGNAL);
++        if (n > 0) {
++            off += (size_t)n;
++            continue;
++        }
++        if (n < 0 && err_would_block(sock_last_err())) {
++            uint64_t now = now_ms_monotonic();
++            uint64_t rem;
++            if (now >= deadline) return -1;
++            rem = deadline - now;
++            sleep_ms(rem < 10u ? (unsigned)rem : 10u);
++            continue;
++        }
++        return -1;
++    }
++    return 0;
++}
++
++static void serve_client(sock_t cfd)
++{
++    uint8_t pcm[MIC_TEE_FRAME_BYTES];
++    uint8_t frame[MIC_TEE_HEADER_SIZE + MIC_TEE_FRAME_BYTES];
++    int one = 1;
++
++    (void)set_nonblock(cfd, 1);
++    (void)setsockopt(cfd, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
++
++    ring_flush();
++    __atomic_add_fetch(&s_client_gen, 1u, __ATOMIC_RELEASE);
++    __atomic_store_n(&s_client_active, 1, __ATOMIC_RELEASE);
++    notify_main_loop();
++
++    while (!__atomic_load_n(&s_stop, __ATOMIC_ACQUIRE)) {
++        if (ring_pop_exact(pcm, MIC_TEE_FRAME_BYTES) == MIC_TEE_FRAME_BYTES) {
++            zmic_pack_frame(frame, pcm);
++            if (send_frame_nonblock(cfd, frame, sizeof(frame)) != 0) break;
++            __atomic_add_fetch(&s_frames_sent, 1u, __ATOMIC_RELAXED);
++        } else {
++            sleep_ms(10);
++        }
++    }
++
++    sock_close(cfd);
++    __atomic_store_n(&s_client_active, 0, __ATOMIC_RELEASE);
++    notify_main_loop();
++    ring_flush();
++}
++
++static void *mic_tee_thread_func(void *arg)
++{
++    (void)arg;
++#ifdef __linux__
++    (void)prctl(PR_SET_NAME, "mic_tee");
++#endif
++    while (!__atomic_load_n(&s_stop, __ATOMIC_ACQUIRE)) {
++        sock_t cfd;
++#ifdef _WIN32
++        fd_set rfds;
++        struct timeval tv;
++        FD_ZERO(&rfds);
++        FD_SET(s_listen_fd, &rfds);
++        tv.tv_sec = 0;
++        tv.tv_usec = 200000L;
++        if (select(0, &rfds, NULL, NULL, &tv) <= 0) continue;
++#else
++        struct pollfd pfd;
++        int rc;
++        pfd.fd = s_listen_fd;
++        pfd.events = POLLIN;
++        pfd.revents = 0;
++        rc = poll(&pfd, 1, 200);
++        if (rc <= 0 || !(pfd.revents & POLLIN)) continue;
++#endif
++        cfd = accept(s_listen_fd, NULL, NULL);
++        if (cfd == SOCK_INVALID) continue;
++        __atomic_add_fetch(&s_clients_accepted, 1u, __ATOMIC_RELAXED);
++        serve_client(cfd);
++    }
++    return NULL;
++}
++
++int mic_tee_start(int notify_fd)
++{
++    sock_t fd;
++    struct sockaddr_in addr;
++    int one = 1;
++    pthread_attr_t attr;
++    struct sched_param sp;
++    int rc;
++
++    if (s_thread_started) return 0;
++#ifdef _WIN32
++    {
++        WSADATA wsa;
++        if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return -1;
++    }
++#endif
++    __atomic_store_n(&s_stop, 0, __ATOMIC_RELEASE);
++    __atomic_store_n(&s_client_active, 0, __ATOMIC_RELEASE);
++    __atomic_store_n(&s_notify_fd, notify_fd, __ATOMIC_RELEASE);
++    ring_flush();
++
++    fd = (sock_t)socket(AF_INET, SOCK_STREAM, 0);
++    if (fd == SOCK_INVALID) goto fail;
++    (void)setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
++    memset(&addr, 0, sizeof(addr));
++    addr.sin_family = AF_INET;
++    addr.sin_port = htons((uint16_t)MIC_TEE_PORT);
++    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) goto fail;
++    if (listen(fd, 1) != 0) goto fail;
++    if (set_nonblock(fd, 1) != 0) goto fail;
++    s_listen_fd = fd;
++
++    pthread_attr_init(&attr);
++    (void)pthread_attr_setstacksize(&attr, MIC_TEE_STACK_SIZE);
++    (void)pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
++    (void)pthread_attr_setschedpolicy(&attr, SCHED_OTHER);
++    memset(&sp, 0, sizeof(sp));
++    sp.sched_priority = 0;
++    (void)pthread_attr_setschedparam(&attr, &sp);
++    rc = pthread_create(&s_tid, &attr, mic_tee_thread_func, NULL);
++    pthread_attr_destroy(&attr);
++    if (rc != 0) goto fail;
++    s_thread_started = 1;
++    return 0;
++
++fail:
++    if (fd != SOCK_INVALID) sock_close(fd);
++    s_listen_fd = SOCK_INVALID;
++#ifdef _WIN32
++    WSACleanup();
++#endif
++    return -1;
++}
++
++void mic_tee_stop(void)
++{
++    if (!s_thread_started) return;
++    __atomic_store_n(&s_stop, 1, __ATOMIC_RELEASE);
++    pthread_join(s_tid, NULL);
++    s_thread_started = 0;
++    if (s_listen_fd != SOCK_INVALID) {
++        sock_close(s_listen_fd);
++        s_listen_fd = SOCK_INVALID;
++    }
++    __atomic_store_n(&s_client_active, 0, __ATOMIC_RELEASE);
++    __atomic_store_n(&s_notify_fd, -1, __ATOMIC_RELEASE);
++    ring_flush();
++#ifdef _WIN32
++    WSACleanup();
++#endif
++}
++
++int mic_tee_is_client_active(void)
++{
++    return __atomic_load_n(&s_client_active, __ATOMIC_ACQUIRE);
++}
++
++uint32_t mic_tee_drop_frames(void)
++{
++    return __atomic_load_n(&s_drop_frames, __ATOMIC_RELAXED);
++}
++
++uint32_t mic_tee_frames_sent(void)
++{
++    return __atomic_load_n(&s_frames_sent, __ATOMIC_RELAXED);
++}
++
++uint32_t mic_tee_clients_accepted(void)
++{
++    return __atomic_load_n(&s_clients_accepted, __ATOMIC_RELAXED);
++}

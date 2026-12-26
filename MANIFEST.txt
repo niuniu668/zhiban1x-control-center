@@ -1,24 +1,26 @@
 # zhiban1x-control-center manifest
-# Generated 2026-12-25; all tracked deliverables (MANIFEST.txt/SHA256SUMS.txt excluded)
+# Generated 2026-12-26; all tracked deliverables (MANIFEST.txt/SHA256SUMS.txt excluded)
 name | bytes | md5 | sha256 | CrLf | cr | bom | origin
-.gitattributes | 292 | 536c8ac768641f0a34d8b6d17b57bcc5 | 7a4e861a59f6c02bf20ed4a3ef4a596e0c2afc73393de14296e2299a50186fe4 | 0 | 0 | 0 | .gitattributes
+.gitattributes | 421 | 7db49a878154e738b0603d470ad87ff5 | 85796a19b9afdaeeedb1d066446420b810696948d7823a65085a444eb173d557 | 0 | 0 | 0 | .gitattributes
 .gitignore | 173 | 2fe9ba27fcbebe79fa43b322f4038a31 | c16cbf75e3b14168ac0a8d2caf529b92d4978a3eebe23985dffb889ffdac4f8b | 0 | 0 | 0 | .gitignore
-CHANGELOG.md | 3066 | 8d82233348d77bf9839a6a098a327082 | e6ef88493aadd830fcf5074c72f834c76d11c2d2561c5bc0b1cbdf76e76fa98d | 0 | 0 | 0 | CHANGELOG.md
+CHANGELOG.md | 5108 | c9d648067640cbe7498eedb2333383ca | 978e0e311a1a08ecaae77b4fada32760d314ab3ff283b310572c181a94eb84f2 | 0 | 0 | 0 | CHANGELOG.md
 LICENSE | 1084 | fe6909604d6a237e92456accd966fc24 | 5bbed443c626df3d2272d29058f785c2ea6de99a37816023db931227dc5d6c6e | 0 | 0 | 0 | LICENSE
-NOTICE.md | 2599 | 43cc2aceb7b81878668b2ed81f28ea07 | c3720c93a48adb1fe7350e3c530a82e9d8a3c72bd5a9a625f42ab25468513ce5 | 0 | 0 | 0 | NOTICE.md
-README.md | 9671 | 83ab26c9eb2b2f797f068552ac022b46 | f1590b195aa4f2a74c1adb043a4afe0ae550b120fa8a8d2d9580609c1dd88e6f | 0 | 0 | 0 | README.md
-RELEASE_NOTES.md | 5383 | 80011840ae2d91c985779aa22d5a2953 | dc992514dab5407dcf3e3305d1e5c8a129ec2c6affcc6b502e8ce4b8e53c16ac | 0 | 0 | 0 | RELEASE_NOTES.md
-docs/ARCHITECTURE_AND_SAFETY.md | 5283 | 4edd444e4d585405f5928ccfc205ea94 | db766f49811e29463ad0c96ff3a66703b54eb203145a28a4537a9619882ce54d | 0 | 0 | 0 | docs/ARCHITECTURE_AND_SAFETY.md
+NOTICE.md | 3504 | bd90d969dae2eec8030a70696500e4b7 | 21ce04e489f8258b224002b5ce9ee5035fa1b3af78959a1e11ee584fdb42a46b | 0 | 0 | 0 | NOTICE.md
+README.md | 11332 | bbcec72113a56a07abec93cb6212c317 | ced6a3df9f06a8649d07e6932d49cfba6290940d01c8d41c582d1ff12bb3c303 | 0 | 0 | 0 | README.md
+RELEASE_NOTES.md | 11442 | 90c1493081f30d1a53520344cd1f921d | 9ce2c2e7606f054695881430d29540d0a61fa43486d3a1851abe1f00f2c9d444 | 0 | 0 | 0 | RELEASE_NOTES.md
+docs/ARCHITECTURE_AND_SAFETY.md | 6611 | 5b14c1871f83d3e34761fd098ffe9bf8 | 52224c7a66942947cbef0a886cb4ba603c612de24acc806988b928f3e252deb9 | 0 | 0 | 0 | docs/ARCHITECTURE_AND_SAFETY.md
 docs/AUDIO_QUALITY_FIX.md | 3475 | 11138ed2a83d67a637d4371067bc39d1 | e7a1d4c24c99e61fdf0a4eeb19cfb7d0c391027c40c884960ecb181aff248e5f | 0 | 0 | 0 | docs/AUDIO_QUALITY_FIX.md
-docs/DEPLOY_AND_ROLLBACK.md | 7262 | bdc299c1063c9d0910719be3b94dbfa6 | 2aae307b7b140ec58360fb1d63b247b5a0f24f2fb0190567317cc1e650fb50a5 | 0 | 0 | 0 | docs/DEPLOY_AND_ROLLBACK.md
+docs/DEPLOY_AND_ROLLBACK.md | 9539 | 1b82586055f9316a365a46793fca7e52 | 344a606c0660d8e7ad852ffd9d862b5dea6040ec44e8a6b94b90005d848bc241 | 0 | 0 | 0 | docs/DEPLOY_AND_ROLLBACK.md
 docs/VIRTUAL_MIC_SETUP.md | 6186 | f8cab3ac8f322ed71217ee1b980930fa | c1209853dbd6143a7914cf9ee2498d55478a51f42489a180f1381a4c28feccb2 | 0 | 0 | 1 | docs/VIRTUAL_MIC_SETUP.md
-firmware/mic-tee/BUILD_AND_TEST.md | 10232 | 2bb6480f330c360f19d0c6f552c1632f | 222ef38bd004763a5aac6072e81181fa12b40b8b9d9f8f1bcfc29547a0a75356 | 0 | 0 | 0 | firmware/mic-tee/BUILD_AND_TEST.md
+firmware/mic-tee/0x39_only.patch | 2878 | f7982d3ae14c441eb516453610bf9ab6 | 923fa6fd5a9e752871899225287cbc96ce89fa62e35ecf4e66be2b4ea918c716 | 0 | 0 | 0 | firmware/mic-tee/0x39_only.patch
+firmware/mic-tee/BUILD_AND_TEST.md | 14004 | 67a32d70432f3118feb57dbeee195466 | e97b10f0fb0ee517f51e9035312b735417ff39382a225aed2dd857e7f88f02d6 | 0 | 0 | 0 | firmware/mic-tee/BUILD_AND_TEST.md
 firmware/mic-tee/files/include/mic_tee.h | 773 | 4bc024e846634eab8720859953cfb5ac | bdd735c4a4370baa03e8aa3db54e22a038e65e7ba6bed418c2a3780e8a2ffea9 | 0 | 0 | 0 | firmware/mic-tee/files/include/mic_tee.h
 firmware/mic-tee/files/src/mic_tee.c | 12048 | 1901f01d7866ae84474c441191dcdb41 | ba1bb47f387007f77eeedcc9918ef3fa2f24bce5b2880c1845086ccd6b708b26 | 0 | 0 | 0 | firmware/mic-tee/files/src/mic_tee.c
-firmware/mic-tee/sair.patched | 981760 | c44666a4938258555e31cda94ab9cf26 | f4903ad12a53e57503cab91a4c3fa03f3980250d42f0958d2396b312e1c507bd | 39 | 3105 | 0 | built from upstream v4.2.6 + sair_v426_mic_tee.patch (device /var/upgrade/sair.patched)
+firmware/mic-tee/sair.patched | 981760 | ff9246f7716ed82d635dae17e49daa91 | a6a0b4a57561cf533716a1531af96e7cb4c9cd8b6e39963cfc4a3b973169ba81 | 40 | 3123 | 0 | built from upstream v4.2.6 + sair_v426_mic_tee_0x39.patch (device /var/upgrade/sair.patched)
 firmware/mic-tee/sair.v426.golden | 977640 | 3b0304f426c52eaace2b83277c1b2465 | 483b393967d705bdb3c7ba0e37d55618281f0ce484c6e619f6883f9a0a5ceed6 | 39 | 3234 | 0 | tojoevan/xiaozhi-zhiban-1x v4.2.6 prebuilt, same as zhiban1x-xiaozhi-base:sair
 firmware/mic-tee/sair.wrapper.sh | 1381 | a41cfa095e75ced254c5c2b9d2c52ba1 | a9030f6e5388fa8e325f976ac5829017a80e8c6edcdc656b6dd80e77c05effce | 0 | 0 | 0 | device /var/upgrade/sair wrapper (LF, no BOM)
 firmware/mic-tee/sair_v426_mic_tee.patch | 2931 | da28d76bfee1817726456a1557111c8c | fa9394c4ac7dd37397b2561430850f954feeff56fcffff620e262fee77ec69c4 | 0 | 0 | 0 | firmware/mic-tee/sair_v426_mic_tee.patch
+firmware/mic-tee/sair_v426_mic_tee_0x39.patch | 19553 | c47b435818d37ffbd918a53a617343f4 | 4ff17229c98b2831b8ee123c9ed19fd02325df98bdac281b7367d48d1891be4c | 0 | 0 | 0 | firmware/mic-tee/sair_v426_mic_tee_0x39.patch
 firmware/mic-tee/tests/run_pc_bridge_selftest.py | 7076 | fafb00d5088f8587f9f55112ae84157a | dc6dc70d90faeb3efef651b8055d52607420c1e7d29e2bce5e5e460260ec1501 | 0 | 0 | 0 | firmware/mic-tee/tests/run_pc_bridge_selftest.py
 firmware/mic-tee/tests/test_mic_tee_host.c | 13994 | 1d8b5a0ebe650cc54ca9ebee83ff7a05 | 7e4ac3f0c86c94dfa5d425791ea4972474d667e6a42ae9f38038022c99a1cc0f | 0 | 0 | 0 | firmware/mic-tee/tests/test_mic_tee_host.c
 robot-mic/host-prototype/README.md | 10961 | ab8b7b0d38af1cad2cc2691f473e0d0d | a1ab8a722ee93f7df6d39abff1d82a528f38f7525c48d56aa11d846ebda9a2e1 | 0 | 0 | 1 | robot-mic/host-prototype/README.md

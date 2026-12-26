@@ -1,4 +1,4 @@
-# mic-tee 离线构建与测试说明（v4.2.6 基线）
+# mic-tee 离线构建与测试说明（v4.2.6 基线 / v1.0.1 0x39 防抖补丁）
 
 > 范围：离线构建、宿主机测试、交叉编译 ABI 体检与真机验证摘要。
 > 本仓库只分发**预编译固件制品**（`sair.patched`、`sair.v426.golden`、`sair.wrapper.sh`）及对应源码/补丁/测试；**不包含**交叉工具链与设备库，也不包含任何终端用户数据。
@@ -10,10 +10,12 @@
 | `files/include/mic_tee.h` | `mic_tee` 新头文件（v4.2.6 补丁新增） |
 | `files/src/mic_tee.c` | `mic_tee` 源文件：静态 BSS 16KB SPSC + 3ch 残帧对齐 + POSIX TCP 19876 + 显式 `SCHED_OTHER` |
 | `sair_v426_mic_tee.patch` | 针对 v4.2.6 `src/main.c` 与 `build.sh` 的标准 `diff -u` 补丁 |
+| `sair_v426_mic_tee_0x39.patch` | **v1.0.1 完整补丁**（19,553 B）：干净 v4.2.6 基线 + `mic_tee` + 顶部触摸 `0x39` 防抖，首选路线；SHA-256 `4ff17229c98b2831b8ee123c9ed19fd02325df98bdac281b7367d48d1891be4c` |
+| `0x39_only.patch` | **v1.0.1 增量补丁**（2,878 B）：仅给已应用 v1.0.0 `files/` 与 `sair_v426_mic_tee.patch` 的源码树；SHA-256 `923fa6fd5a9e752871899225287cbc96ce89fa62e35ecf4e66be2b4ea918c716` |
 | `sair.wrapper.sh` | LF 换行两级自回退 wrapper（退出码阈值 2；保护 `test.sh`/`xwebd`；不产生 `sair_new`） |
 | `tests/test_mic_tee_host.c` | `mic_tee.c` 宿主单测（3ch 残帧、连接/断开通知、重连、自愈守卫、慢消费丢帧） |
 | `tests/run_pc_bridge_selftest.py` | `robot-mic/pc_mic_bridge.py` 离线自测脚本 |
-| `sair.patched` | 交叉编译产物，981,760 B，SHA-256 `f4903ad12a53e57503cab91a4c3fa03f3980250d42f0958d2396b312e1c507bd` |
+| `sair.patched` | **v1.0.1** 交叉编译产物，981,760 B，MD5 `ff9246f7716ed82d635dae17e49daa91`，SHA-256 `a6a0b4a57561cf533716a1531af96e7cb4c9cd8b6e39963cfc4a3b973169ba81`；与 v1.0.0 内嵌版本同为 4.2.7，**必须用 SHA-256 区分** |
 | `sair.v426.golden` | 原厂基线副本，977,640 B，SHA-256 `483b393967d705bdb3c7ba0e37d55618281f0ce484c6e619f6883f9a0a5ceed6` |
 | `sair.wrapper.sh` | 1,381 B，SHA-256 `a9030f6e5388fa8e325f976ac5829017a80e8c6edcdc656b6dd80e77c05effce` |
 
@@ -71,6 +73,31 @@ test.sh 内容不变，未生成 sair_new/sair_backup
 
 可通过 `SAIR_WRAPPER_UPG=<dir>` 与 `SAIR_WRAPPER_NO_ALIVE_TIMER=1` 在 PC 上复现；真机默认 `UPG=/var/upgrade`。
 
+### 3.5 v1.0.1 顶部触摸 `0x39` 防抖补丁路线
+
+两条路线二选一，**不要混合**（完整补丁已包含 `files/include/mic_tee.h` 与 `files/src/mic_tee.c`，应用前不要预拷 `files/`）：
+
+```sh
+# 路线 A（推荐）：干净 v4.2.6 基线 + 完整补丁
+cp -a <v4.2.6-src>/device/assistant stage_039
+patch -p1 -d stage_039 < sair_v426_mic_tee_0x39.patch   # 预期 rc=0
+
+# 路线 B：已有 v1.0.0 的 files/ + sair_v426_mic_tee.patch 源码树 + 增量补丁
+patch -p1 -d stage_mic_tee < 0x39_only.patch             # 预期 rc=0
+```
+
+两条路线重放后得到完全一致的源码树。补丁仅涉及 `build.sh`、`include/app_context.h`、`src/main.c`（完整补丁另含 `include/mic_tee.h`、`src/mic_tee.c`），均为 UTF-8 LF、无 BOM；上下文中的 GBK 中文注释按原字节保留，`.gitattributes` 已对两份新补丁设置 `whitespace=-blank-at-eol`。
+
+**保护窗逻辑**：`Connecting`/`Listening`/`Speaking` 中，距按钮唤醒或新会话启动 `<1000 ms`、或距上次顶部关闭 `<1500 ms` 时忽略顶部 `0x39` 关闭消息；`Cleaning` 直接忽略。非活跃态先检查关闭后 1500 ms、清理后 2000 ms、按钮后 2000 ms 再更新按钮时间。被忽略的消息**不延长** 1 s 保护窗；持续超过 1 s 的连发不在本次覆盖范围内。
+
+**版本辨认（双哈希）**：v1.0.0 与 v1.0.1 内嵌版本均为 `4.2.7`，长度同为 981,760 B，文件内嵌 4.2.7 字符串与 7 项 `DT_NEEDED`、176 个动态未定义符号均相同（相对 golden 仅沿用 `pthread_attr_setinheritsched`、`pthread_attr_setschedparam`、`pthread_attr_setschedpolicy`、`send`；相对 v1.0.0 `.text` +248 B、`.rodata` +88 B、`.bss` +8 B，**无新增 ABI 依赖**）。仅可用 SHA-256 区分：
+
+| 版本 | 内嵌版本 | MD5 | SHA-256 前缀 |
+|---|---|---|---|
+| v1.0.0 旧 `sair.patched` | 4.2.7 | `c44666a4938258555e31cda94ab9cf26` | `f4903ad1…` |
+| v1.0.1 新 `sair.patched` | 4.2.7 | `ff9246f7716ed82d635dae17e49daa91` | `a6a0b4a5…` |
+| `sair.v426.golden` | 4.2.6 | `3b0304f426c52eaace2b83277c1b2465` | `483b3939…` |
+
 ## 4. PC 端 `pc_mic_bridge.py`
 
 - 仅 Python 3.12 标准库为核心，可选 `sounddevice`。逐帧解析 16B `ZMIC` 头（`<4sIHHI`：magic + u32 `sample_rate` + u16 `channels` + u16 `bits` + u32 `payload_bytes`，小端），校验 `16000/1/16` 与 `0 < payload_bytes <= 2048`；统计 `frames/drop/bytes/fps`，断线指数退避重连（0.5s→4s）。
@@ -118,6 +145,10 @@ test.sh 内容不变，未生成 sair_new/sair_backup
 
 ## 8. 已知限制
 
+- **v1.0.1 限制 1（上游构建路径）**：新 `sair.patched` 含 5 条上游预编译 `libmbedtls.a` 带入的绝对源路径，与 v1.0.0 及 `sair.v426.golden` 完全相同（非本次新引入，不含本机用户名/设备号/凭据）。重编静态库会改变已真机验收二进制哈希，因此保留原样，不做 ELF 字符串改写。
+- **v1.0.1 限制 2（防抖边界）**：保护窗固定 1s/1.5s，持续 >1s 的连发未覆盖；真机防抖手感未实测闭环。本次仅覆盖 200–500ms 间隔的短时连发风暴，不宣称彻底解决所有连发。
+- **v1.0.1 限制 3（设备端校验）**：设备 BusyBox 无 `sha256sum`，设备端仅能用 MD5 校验（新 `sair.patched` MD5 `ff9246f7716ed82d635dae17e49daa91`、旧版 `c44666a4938258555e31cda94ab9cf26`）；PC 侧 SHA-256 已知并以 `SHA256SUMS.txt` 为准。
+- **v1.0.1 限制 4（版本辨认）**：内嵌版本 4.2.7 与 v1.0.0 相同，须用 SHA-256 区分版本（旧 `f4903ad1…` / 新 `a6a0b4a5…`），不能以 `xwebd` 上报版本号或文件大小判定。
 - 真机长期稳定性（>72h）与唤醒词现场人声确认未在本仓库记录中闭环。
 - `VmRSS` 口径：运行期间约 10.8–11.2 MB，较早期基线略高但 180s 内基本恒定；未做长期泄漏试验。
 - 本仓库不分发交叉 SDK、设备库、VB-CABLE 驱动或安装器；复现构建需按 §5 自备工具链与对应 v4.2.6 源码。

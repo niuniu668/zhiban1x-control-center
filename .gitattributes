@@ -12,3 +12,5 @@
 *.golden binary
 *.ico binary
 firmware/mic-tee/sair_v426_mic_tee.patch whitespace=-blank-at-eol
+firmware/mic-tee/sair_v426_mic_tee_0x39.patch whitespace=-blank-at-eol
+firmware/mic-tee/0x39_only.patch whitespace=-blank-at-eol
